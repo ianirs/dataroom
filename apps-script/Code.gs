@@ -8,7 +8,8 @@
 
 var EMAILS_TAB = 'EMAILS DATAROOM';
 var VISITS_TAB = 'VISITAS DATAROOM';
-var ALERT_TO = '';   // put an address here to get an alert for each NEW visitor; '' = off
+var ALERT_TO = '';
+var CLARITY_PROJECT = 'zursmyalro';   // Microsoft Clarity project id, for the recordings link in VISITS_TAB   // put an address here to get an alert for each NEW visitor; '' = off
 
 function doPost(e) {
   var lock = LockService.getScriptLock();
@@ -29,8 +30,8 @@ function doPost(e) {
 }
 
 function logVisit(ss, d) {
-  var sh = getTab(ss, VISITS_TAB, ['Inicio', 'Email', 'Minutos activos', 'Segundos activos', 'Scroll máx %', 'Secciones vistas', 'Interacciones', 'Zona horaria', 'Dispositivo', 'Última actualización', 'ID visita']);
-  var row = [new Date(d.started || Date.now()), String(d.email || ''), Math.round((d.seconds || 0) / 6) / 10, d.seconds || 0, d.scroll || 0, String(d.sections || ''), String(d.actions || ''), String(d.tz || ''), String(d.device || ''), new Date(), String(d.sid || '')];
+  var sh = getTab(ss, VISITS_TAB, ['Inicio', 'Email', 'Minutos activos', 'Segundos activos', 'Scroll máx %', 'Secciones vistas', 'Interacciones', 'Zona horaria', 'Dispositivo', 'Última actualización', 'ID visita', 'Clarity']);
+  var row = [new Date(d.started || Date.now()), String(d.email || ''), Math.round((d.seconds || 0) / 6) / 10, d.seconds || 0, d.scroll || 0, String(d.sections || ''), String(d.actions || ''), String(d.tz || ''), String(d.device || ''), new Date(), String(d.sid || ''), '=HYPERLINK("https://clarity.microsoft.com/projects/view/' + CLARITY_PROJECT + '/impressions";"Ver grabación (filtrar Custom session ID = ' + String(d.sid || '') + ')")'];
   var n = sh.getLastRow();
   if (n > 1) {
     var ids = sh.getRange(2, 11, n - 1, 1).getValues();

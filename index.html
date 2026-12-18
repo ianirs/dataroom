@@ -120,6 +120,7 @@ body.gated .gate{display:flex}
 </style>
 <script src="config.js"></script>
 <script>(function(){var c=window.DR_CONFIG||{};if(!c.gaId)return;var s=document.createElement('script');s.async=true;s.src='https://www.googletagmanager.com/gtag/js?id='+encodeURIComponent(c.gaId);document.head.appendChild(s);window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}window.gtag=gtag;gtag('js',new Date());gtag('config',c.gaId);})();</script>
+<script>window.DR_SID=Date.now().toString(36)+Math.random().toString(36).slice(2,8);</script>
 <script>(function(){var c=window.DR_CONFIG||{};if(!c.clarityId)return;(function(c,l,a,r,i,t,y){c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};t=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i;y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);})(window,document,"clarity","script",c.clarityId);})();</script>
 </head>
 <body>
@@ -259,7 +260,7 @@ const $ = id => document.getElementById(id);
 function drLog(email, returning){
   const c=window.DR_CONFIG||{};
   if(c.sheetEndpoint){ try{ fetch(c.sheetEndpoint,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain'},body:JSON.stringify({email, returning:!!returning, tz:(Intl.DateTimeFormat().resolvedOptions().timeZone||''), lang:navigator.language||'', ref:document.referrer||'', ua:navigator.userAgent||'', page:location.href})}).catch(()=>{}); }catch(e){} }
-  if(window.clarity){ try{ clarity('identify', email); clarity('set','email', email); clarity('set','visit', returning?'returning':'new'); }catch(e){} }
+  if(window.clarity){ try{ clarity('identify', email, window.DR_SID, undefined, email); clarity('set','email', email); clarity('set','visit_id', window.DR_SID); clarity('set','visit', returning?'returning':'new'); }catch(e){} }
   if(window.gtag){ try{ gtag('event', returning?'dataroom_return':'dataroom_enter', {email_domain:(email.split('@')[1]||'')}); }catch(e){} }
 }
 (function(){
@@ -933,7 +934,7 @@ SELECT FORMAT_DATE('%Y-%m', me) AS mes, mkt, COUNT(*) AS n FROM m JOIN c ON c.d 
 // ---------- engagement tracking: active time, sections seen, scroll depth, interactions → VISITAS DATAROOM tab ----------
 (function(){
   const c=window.DR_CONFIG||{}; if(!c.sheetEndpoint) return;
-  const sid=Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+  const sid=window.DR_SID||(Date.now().toString(36)+Math.random().toString(36).slice(2,8));
   const started=new Date();
   let active=0, last=Date.now(), maxScroll=0, lastSent='';
   const seen=new Set(), acts=[];
