@@ -26,6 +26,7 @@ BQ_FROM = "2025-06"   # first month where the BigQuery ledger matches the sheet 
 #   by market_code (all statuses). customers.customer is a live table, so accounts deleted since are missing from older months
 #   (the sheet's monthly snapshots run ~1-4% higher before 2026); from USERS_FROM both agree within 0.4%, so BigQuery takes over there.
 USERS_FROM = "2026-06"
+#   products = {mes: {product: {usd, ops, users}}} per-product monthly metrics from PRODUCTS_SQL (Lulucard, xStocks, yield, US account, payouts, on-chain)
 #   mau_mkt = {mes: {market_code: n}} MAU (TX + Holders): distinct customers with status 'A' that had any ledger_transaction in the month
 #   OR held >= $1 (sum of usd_amount) in the last holdings snapshot of the month. mau_tx_mkt = same with transactions only.
 #   Validated against the sheet Jun 2025-Nov 2026: MAU TX exact, MAU TX+Holders within 1.3%.
@@ -193,9 +194,13 @@ if BQ:
         rev = BQ["rev"]
         card = float(BQ.get("card_paycaddy", {}).get(m, 0))
         total["revenue"][i] = sumrows(rev, lambda r: r[0] == m) + card
-        total["b2b_rev"][i] = sumrows(rev, lambda r: r[0] == m and r[1] == "BUSINESS")
-        total["volume"][i] = sumrows(BQ["vol_retail"], lambda r: r[0] == m) + sumrows(BQ["vol_biz"], lambda r: r[0] == m)
-        total["b2b_vol"][i] = sumrows(BQ["vol_biz"], lambda r: r[0] == m)
+        # business volume/revenue: the sheet keeps the full series for closed months (the first months ran partly on the
+        # previous custody provider, outside business_ledger); BigQuery fills the current month and any month the sheet left empty
+        bq_b2b_rev = sumrows(rev, lambda r: r[0] == m and r[1] == "BUSINESS")
+        bq_b2b_vol = sumrows(BQ["vol_biz"], lambda r: r[0] == m)
+        if not (m < cur and (total["b2b_rev"][i] or 0) > 0): total["b2b_rev"][i] = bq_b2b_rev
+        total["volume"][i] = sumrows(BQ["vol_retail"], lambda r: r[0] == m) + bq_b2b_vol
+        if not (m < cur and (total["b2b_vol"][i] or 0) > 0): total["b2b_vol"][i] = bq_b2b_vol
         total["fee"][i] = total["revenue"][i] / total["volume"][i] if total["volume"][i] else None
         if m in BQ.get("b2b_active", {}):
             total["b2b_users"][i] = int(BQ["b2b_active"][m])
@@ -240,6 +245,9 @@ if BQ:
     co = BQ.get("charge_order", {})
     if co:
         sources["Business platform"] = {m: float(v) for m, v in co.items()}
+    # products = {mes: {product: {usd, ops, users}}} from PRODUCTS_SQL (card, xstocks, xstocks_aum, yield, usacct, payouts, onchain)
+    if BQ.get("products"):
+        data["products"] = {m: v for m, v in BQ["products"].items() if m in months}
     data["bq_months"] = sorted({r[0] for r in BQ.get("rev", []) if r[0] >= BQ_FROM})
     data["bq_from"] = BQ_FROM
     data["users_from"] = USERS_FROM

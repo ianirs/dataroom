@@ -42,7 +42,7 @@ a{color:var(--blue)}
 .countries svg{width:20px;height:14px;border-radius:2px;box-shadow:0 0 0 1px var(--line);flex:none}
 .sub-meta{color:var(--ink-3);font-size:13px;margin:0 0 10px}
 h1{font-size:clamp(30px,5vw,48px);line-height:1.05;letter-spacing:-.03em;font-weight:900;margin:0 0 10px;max-width:18ch}
-.lede{font-size:18px;color:var(--ink-2);max-width:62ch;margin:0 0 32px}
+.lede{font-size:18px;color:var(--ink-2);margin:0 0 32px}
 .lede b{color:var(--ink);font-weight:600}
 .figures.five{grid-template-columns:repeat(5,1fr)}
 .figures{display:grid;grid-template-columns:repeat(4,1fr);border-top:1px solid var(--line);border-bottom:1px solid var(--line);margin-bottom:28px}
@@ -55,7 +55,7 @@ h1{font-size:clamp(30px,5vw,48px);line-height:1.05;letter-spacing:-.03em;font-we
 @media (max-width:760px){.figures,.figures.five{grid-template-columns:1fr 1fr}.figures.five .fig:nth-child(3n){border-right:1px solid var(--line);margin-right:18px}.figures.five .fig:nth-child(4){border-top:1px solid var(--line)}.fig:nth-child(2){border-right:0;margin-right:0}.fig:nth-child(n+3){border-top:1px solid var(--line)}}
 section{margin-top:56px}
 h2{font-size:24px;letter-spacing:-.02em;font-weight:700;margin:0 0 6px}
-.sub{color:var(--ink-2);margin:0 0 20px;max-width:70ch}
+.sub{color:var(--ink-2);margin:0 0 20px}
 .card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:22px 22px 14px}
 .card h3{margin:0 0 2px;font-size:16px;font-weight:600}
 .card .note{color:var(--ink-3);font-size:13px;margin:0 0 10px}
@@ -165,6 +165,12 @@ body.gated .gate{display:flex}
   </div>
 </section>
 
+<section id="products-sec" style="display:none">
+  <h2>Products</h2>
+  <p class="sub" id="prod-sub"></p>
+  <div class="card tbl"><table id="prod"></table></div>
+</section>
+
 <section class="b2b">
   <h2>Business platform (B2B)</h2>
   <p class="sub" id="b2b-sub">Lulubit Business is the compliant infrastructure for companies to collect payments globally in stablecoins and settle to their local bank accounts: low-cost off-ramps, automatic bank withdrawals and KYB to banking standards. From Colón Free Zone traders to exporters, companies that struggled to get paid from abroad now settle in hours.</p>
@@ -194,7 +200,7 @@ body.gated .gate{display:flex}
 
 <section>
   <h2>Unit economics</h2>
-  <p class="sub">Retail metrics are averages over the last six closed months, all markets. Business metrics are averages since the business platform launched.</p>
+  <p class="sub">Retail metrics are averages over the last six closed months, all markets. Business ARPPU is the average of the last three closed months.</p>
   <div class="ue" id="ue"></div>
   <div class="card" style="margin-top:18px"><h3>By market</h3><p class="note">Six-month averages</p><div class="tbl"><table id="ue-country"></table></div></div>
 </section>
@@ -363,7 +369,8 @@ const mauNow = T.mau[lastIdx];
 const dec = M.indexOf(M[lastIdx].slice(0,4)-1+'-12');
 const yoyIdx = lastIdx-12;
 const vol6 = pick(T.volume, idxs.slice(-6)); const rev6 = pick(T.revenue, idxs.slice(-6));
-$('lede').innerHTML = `Moving money in Central America is still broken. Lulubit is the compliant on/off ramp that connects stablecoins to local banks in Panama, Guatemala, Costa Rica and Honduras, so people and companies can collect, send, spend and invest digital dollars instantly. <b>${fmt(tpv,true)} processed</b>, <b>${fmt(usersNow)} users</b> and <b>${D.companies!=null ? fmtFull(D.companies)+' companies' : ''}</b>, and about <b>${fmt(sum(vol6)/6,true)} moved every month</b>, with stablecoins at 88% of volume.`;
+const vol3 = pick(T.volume, idxs.slice(-3)); const m3label = `${full[+M[idxs.slice(-3)[0]].slice(5)-1]}–${full[+M[lastIdx].slice(5)-1]}`;
+$('lede').innerHTML = `Moving money in Central America is still broken. Lulubit is the compliant on/off ramp that connects stablecoins to local banks in Panama, Guatemala, Costa Rica and Honduras, so people and companies can collect, send, spend and invest digital dollars instantly. <b>${fmt(tpv,true)} processed</b>, <b>${fmt(usersNow)} users</b> and <b>${D.companies!=null ? fmtFull(D.companies)+' companies' : ''}</b>, currently moving <b>${fmt(sum(vol3)/3,true)} a month</b> (${m3label} average), with stablecoins at 88% of volume.`;
 const figs = [
   [fmt(tpv,true), 'Lifetime volume (TPV)', dec>=0 ? `+${pct((tpv - sum(T.volume.slice(0,dec+1)))/sum(T.volume.slice(0,dec+1)),0)} this year` : ''],
   [fmt(T.revenue[lastIdx]*12,true), 'Annualized revenue run rate', `${fmt(revLife,true)} lifetime revenue`],
@@ -465,7 +472,9 @@ years.forEach(y=>{
   const tpvE = sum(T.volume.slice(0,lastIdx+1)) + (vol - sum(pick(T.volume,ii)));
   rows += `<tr class="exp"><td class="k">${curYear} expected<span class="tag">full year</span></td><td>${fmt(vol,true)}</td><td>${fmt(rev,true)}</td><td>${fmtFull(u)}</td><td>${fmtFull(mauS/12)}</td><td>${fmt(tpvE,true)}</td></tr>`;
   const ytdVol=sum(pick(T.volume,ii)), ytdRev=sum(pick(T.revenue,ii));
-  $('yoy-sub').textContent = `${curYear} expected = ${fmt(ytdVol,true)} volume and ${fmt(ytdRev,true)} revenue closed through ${label(lastIdx)}, plus ${partialIdx!=null ? label(partialIdx)+' projected linearly from month to date, plus ' : ''}the remaining ${remaining} month${remaining===1?'':'s'} at the average monthly growth of the last six closed months (volume ${pct(growth.volume,1)}, revenue ${pct(growth.revenue,1)}, users ${pct(growth.users,1)}, MAU ${pct(growth.mau,1)}).`;
+  const partTxt = (partialIdx!=null && M[partialIdx].startsWith(curYear)) ? ` plus ${label(partialIdx)} projected linearly from the month to date (${fmt(T.volume[partialIdx]*projF,true)} volume, ${fmt(T.revenue[partialIdx]*projF,true)} revenue)` : '';
+  const remTxt = remaining>0 ? ` plus the remaining ${remaining} month${remaining===1?'':'s'} at the average monthly growth of the last six closed months (volume ${pct(growth.volume,1)}, revenue ${pct(growth.revenue,1)}, users ${pct(growth.users,1)}, MAU ${pct(growth.mau,1)})` : '';
+  $('yoy-sub').textContent = `${curYear} expected = Jan–${full[+M[lastIdx].slice(5)-1]} closed (${fmt(ytdVol,true)} volume, ${fmt(ytdRev,true)} revenue)${partTxt}${remTxt}.`;
 }
 $('yoy').innerHTML = `<thead><tr><th>Year</th><th>Volume</th><th>Revenue</th><th>Users at year end</th><th>Average MAU</th><th>TPV at year end</th></tr></thead><tbody>${rows}</tbody>`;
 
@@ -476,15 +485,15 @@ const biChart = (partialIdx!=null && T.b2b_vol[partialIdx] > 0) ? bi.concat([par
 const biPartial = biChart.length > bi.length ? partialIdx : null;
 const b2bVolS = sum(pick(T.b2b_vol,bi)), volS = sum(pick(T.volume,bi)), b2bRevS = sum(pick(T.b2b_rev,bi)), revS = sum(pick(T.revenue,bi));
 const bizNow = T.b2b_users[lastIdx];
-const arppuBizMonths = bi.map(i=>(T.b2b_users[i]>0 ? T.b2b_rev[i]/T.b2b_users[i] : null)).filter(v=>v!=null);
+const arppuBizMonths = bi.slice(-3).map(i=>(T.b2b_users[i]>0 ? T.b2b_rev[i]/T.b2b_users[i] : null)).filter(v=>v!=null);
 const arppuBiz = sum(arppuBizMonths)/arppuBizMonths.length;
 const sinceLabel = `since ${label(b2bStart)}`;
 $('b2b-n1').textContent = `USD per month, ${sinceLabel}`; $('b2b-n2').textContent = `USD per month, ${sinceLabel}`;
 $('b2b-figures').innerHTML = [
   [fmt(b2bVolS,true), `Business volume ${sinceLabel}`, `${pct(b2bVolS/volS,1)} of total volume`],
   [fmt(b2bRevS,true), `Business revenue ${sinceLabel}`, `${pct(b2bRevS/revS,1)} of total revenue`],
-  [fmtFull(bizNow), `Active business accounts (${full[+M[lastIdx].slice(5)-1]})`, `+${pct((bizNow-T.b2b_users[b2bStart])/T.b2b_users[b2bStart],0)} ${sinceLabel}`],
-  ['$'+Math.round(arppuBiz), 'ARPPU per business account', 'monthly revenue per paying company'],
+  [D.companies!=null ? fmtFull(D.companies) : fmtFull(bizNow), D.companies!=null ? 'Registered companies' : 'Active business accounts', `${fmtFull(bizNow)} active in ${full[+M[lastIdx].slice(5)-1]}`],
+  ['$'+fmtFull(arppuBiz), 'ARPPU per business account', `monthly revenue per paying company, last 3 months`],
 ].map(f=>`<div class="fig"><div class="v">${f[0]}</div><div class="l">${f[1]}</div><div class="d">${f[2]}</div></div>`).join('');
 const b2bLeg = [{name:'Business',color:COL.B2B},{name:'Retail',color:COL.B2C}];
 chart('c-b2bvol',{ii:biChart,partial:biPartial,w:520,money:true,stacked:true,series:[{name:'Retail',color:COL.B2C,values:biChart.map(i=>(T.volume[i]||0)-(T.b2b_vol[i]||0))},{name:'Business',color:COL.B2B,values:pick(T.b2b_vol,biChart)}]});
@@ -492,11 +501,34 @@ legend('leg-b2bvol',b2bLeg);
 chart('c-b2brev',{ii:biChart,partial:biPartial,w:520,money:true,stacked:true,series:[{name:'Retail',color:COL.B2C,values:biChart.map(i=>(T.revenue[i]||0)-(T.b2b_rev[i]||0))},{name:'Business',color:COL.B2B,values:pick(T.b2b_rev,biChart)}]});
 legend('leg-b2brev',b2bLeg);
 
+// ---------- products ----------
+if (D.products && Object.keys(D.products).length){
+  const P = D.products; const pm = M[lastIdx]; const last12 = idxs.slice(-12).map(i=>M[i]);
+  const g = (prod, m, f) => ((P[m]||{})[prod]||{})[f] || 0;
+  const g12 = (prod, f) => sum(last12.map(m=>g(prod,m,f)));
+  const spark = (prod) => { const v=last12.map(m=>g(prod,m,'usd')); const mx=Math.max(...v,1); const W=80,H=26; const pts=v.map((x,k)=>`${(k/(v.length-1))*W},${H-2-(x/mx)*(H-4)}`).join(' '); return `<svg class="spark" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}"><polyline fill="none" stroke="var(--blue)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" points="${pts}"/></svg>`; };
+  const usPix = f => g('usacct',pm,f) + g('payouts',pm,f);
+  const usPixUsers = Math.max(g('usacct',pm,'users'), g('payouts',pm,'users'));
+  const xAum = g('xstocks_aum',pm,'usd'), xHold = g('xstocks_aum',pm,'users');
+  const rowsP = [
+    ['Lulucard', 'Card to spend stablecoins and crypto anywhere', g('card',pm,'usd'), g('card',pm,'ops'), g('card',pm,'users'), g12('card','usd'), spark('card'), 'Card'],
+    ['US account & PIX', 'Receive USD by ACH/wire and pay out to the US and Brazil (PIX)', usPix('usd'), usPix('ops'), usPixUsers, g12('usacct','usd')+g12('payouts','usd'), null, 'US Account & PIX'],
+    ['xStocks', `Tokenized US stocks and ETFs${xAum ? ` · ${fmt(xAum,true)} held by ${fmtFull(xHold)} users` : ''}`, g('xstocks',pm,'usd'), g('xstocks',pm,'ops'), g('xstocks',pm,'users'), g12('xstocks','usd'), spark('xstocks'), 'Buy / Sell'],
+    ['Yield', 'Stablecoin savings that earn on-chain yield (amounts invested)', g('yield',pm,'usd'), g('yield',pm,'ops'), g('yield',pm,'users'), g12('yield','usd'), spark('yield'), 'Investment/Yield'],
+    ['On-chain transfers', 'Crypto deposits and withdrawals across networks', g('onchain',pm,'usd'), g('onchain',pm,'ops'), g('onchain',pm,'users'), g12('onchain','usd'), spark('onchain'), '—'],
+  ].filter(r=>r[2]>0 || r[5]>0);
+  if (rowsP.length){
+    $('products-sec').style.display = '';
+    $('prod-sub').textContent = `What customers use the rails for. Volume, operations and active users in ${label(lastIdx)}; the right-hand columns show the last 12 closed months. Revenue from each product is included in Revenue by source above.`;
+    $('prod').innerHTML = `<thead><tr><th>Product</th><th style="text-align:left">What it is</th><th>Volume, ${full[+pm.slice(5)-1]}</th><th>Operations</th><th>Active users</th><th>Volume, last 12 months</th><th>Trend</th></tr></thead><tbody>${rowsP.map(r=>`<tr><td class="k">${r[0]}</td><td style="color:var(--ink-2);font-size:13px;text-align:left;max-width:30ch;white-space:normal;padding-right:18px;line-height:1.35">${r[1]}</td><td>${fmt(r[2],true)}</td><td>${fmtFull(r[3])}</td><td>${fmtFull(r[4])}</td><td>${fmt(r[5],true)}</td><td>${r[6]||spark('usacct')}</td></tr>`).join('')}</tbody>`;
+  }
+}
+
 // ---------- unit economics ----------
 const U = D.unit6;
 $('ue').innerHTML = [
   ['ARPPU retail', '$'+Math.round(U.arppu), 'Monthly revenue per retail user who paid a fee that month.'],
-  ['ARPPU business', '$'+Math.round(arppuBiz), 'Monthly revenue per business account that paid a fee, since launch.'],
+  ['ARPPU business', '$'+fmtFull(arppuBiz), 'Monthly revenue per business account that paid a fee, average of the last three closed months.'],
   ['CAC', '$'+Math.round(U.cac), 'Marketing spend divided by new active users in the month.'],
   ['LTV', '$'+Math.round(U.ltv), 'ARPPU divided by monthly churn.'],
   ['LTV / CAC', (U.ltv/U.cac).toFixed(2)+'×', 'Lifetime value earned per dollar of acquisition.'],

@@ -6,7 +6,7 @@ Static site served by GitHub Pages. `index.html` is self-contained (data, styles
 - `index.html` — the data room. Rebuilt by the pipeline; do not edit by hand.
 - `config.js` — site settings: Google Sheet endpoint for visitor emails and GA4 ID. Safe to edit on GitHub.
 - `apps-script/Code.gs` — Google Apps Script that writes visitor emails (EMAILS DATAROOM) and per-visit engagement (VISITAS DATAROOM: active time, scroll depth, sections seen, interactions) into the Google Sheet.
-- `pipeline/` — `extract.py` (reads the DATAROOM Google Sheet export + `bq.json` from BigQuery) and `build.py` (injects data into the template `pipeline/index.html`). SQL files hold the BigQuery queries.
+- `pipeline/` — `extract.py` (reads the DATAROOM Google Sheet export + `bq.json` from BigQuery) and `build.py` (injects data into the template `pipeline/index.html`). SQL files hold the BigQuery queries (`PRODUCTS_SQL.sql` feeds the Products section).
 - `CNAME` — custom domain for GitHub Pages (added when `dataroom.lulubit.app` is configured).
 
 ## Refresh
