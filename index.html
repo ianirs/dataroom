@@ -271,10 +271,26 @@ function drLog(email, returning){
   const l=document.querySelector('#brand .logo-l'); if(l){ $('gate-logo').appendChild(l.cloneNode(true)); }
   const inp=$('gate-email'), err=$('gate-err');
   setTimeout(()=>inp.focus(),50);
-  $('gate-form').addEventListener('submit',e=>{
-    e.preventDefault();
+  const btn=$('gate-form').querySelector('button[type=submit]');
+  const BAD_DOMAINS=/^(test|example|fake|email|mail|domain|sample|demo|foo|bar|asdf|qwerty|abc|xyz|none|nomail|noemail|mailinator|guerrillamail|10minutemail|tempmail|temp-mail|yopmail|trashmail|sharklasers|dispostable|getnada|maildrop|throwawaymail|fakeinbox|mohmal|tempr|minutemail)\./;
+  const BAD_LOCAL=/^(test|testing|fake|asdf|asdfasdf|qwerty|abc|abcd|aaa|xxx|foo|bar|none|noemail|nomail|email|mail|admin|example|sample|demo|user|123|1234|12345|a|aa|ab|xy|xyz)\d*$/;
+  let busy=false;
+  async function domainOk(dom){
+    // Does the domain receive mail? Ask Cloudflare's DNS-over-HTTPS for MX (then A/AAAA as fallback). If the lookup itself fails, let it pass.
+    const q=async t=>{ const r=await fetch('https://cloudflare-dns.com/dns-query?name='+encodeURIComponent(dom)+'&type='+t,{headers:{'accept':'application/dns-json'},signal:AbortSignal.timeout(4000)}); const j=await r.json(); return j.Status===0 && Array.isArray(j.Answer) && j.Answer.length>0; };
+    try{ if(await q('MX')) return true; if(await q('A')) return true; return (await q('AAAA')); }catch(e){ return true; }
+  }
+  $('gate-form').addEventListener('submit',async e=>{
+    e.preventDefault(); if(busy) return;
     const v=inp.value.trim().toLowerCase();
-    if(!/^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i.test(v)){ err.textContent='Enter a valid email address.'; return; }
+    const m=/^([a-z0-9][a-z0-9._%+-]{0,63})@([a-z0-9-]+(?:\.[a-z0-9-]+)*\.[a-z]{2,24})$/.exec(v);
+    if(!m){ err.textContent='Enter a valid email address.'; return; }
+    const local=m[1], dom=m[2];
+    if(BAD_LOCAL.test(local) || BAD_DOMAINS.test(dom) || /\.\./.test(v)){ err.textContent='Please use your real work email.'; return; }
+    busy=true; err.textContent=''; const t0=btn.textContent; btn.textContent='Checking…'; btn.disabled=true;
+    const ok=await domainOk(dom);
+    btn.textContent=t0; btn.disabled=false; busy=false;
+    if(!ok){ err.textContent='That email domain does not receive mail. Please use your real work email.'; return; }
     try{ localStorage.setItem(KEY,v); }catch(e){}
     drLog(v, false);
     document.body.classList.remove('gated');
