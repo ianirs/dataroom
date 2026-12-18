@@ -924,5 +924,40 @@ m AS (SELECT LAST_DAY(DATE_ADD(DATE '2024-01-01', INTERVAL n MONTH)) AS me FROM 
 SELECT FORMAT_DATE('%Y-%m', me) AS mes, mkt, COUNT(*) AS n FROM m JOIN c ON c.d <= m.me WHERE me <= CURRENT_DATE() GROUP BY 1,2 ORDER BY 1,2
 </script>
 <!--PIPELINE-END-->
+
+<script>
+// ---------- engagement tracking: active time, sections seen, scroll depth, interactions → VISITAS DATAROOM tab ----------
+(function(){
+  const c=window.DR_CONFIG||{}; if(!c.sheetEndpoint) return;
+  const sid=Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+  const started=new Date();
+  let active=0, last=Date.now(), maxScroll=0, lastSent='';
+  const seen=new Set(), acts=[];
+  const email=()=>{ try{ return localStorage.getItem('lulubit-dataroom-email')||''; }catch(e){ return ''; } };
+  const tick=()=>{ const n=Date.now(); if(document.visibilityState==='visible' && !document.body.classList.contains('gated')) active+=(n-last)/1000; last=n; };
+  setInterval(tick,1000);
+  const onScroll=()=>{ const h=document.documentElement; const p=(window.scrollY+window.innerHeight)/Math.max(1,h.scrollHeight); if(p>maxScroll) maxScroll=Math.min(1,p); };
+  window.addEventListener('scroll',onScroll,{passive:true}); onScroll();
+  // sections: label each <section> by its first heading
+  const secs=[...document.querySelectorAll('section')].filter(s=>!s.closest('#gate'));
+  const nameOf=s=>{ const h=s.querySelector('h2,h3'); return h?h.textContent.replace(/, year to date|,.*$/,'').trim():'(section)'; };
+  if('IntersectionObserver' in window){
+    const io=new IntersectionObserver(es=>es.forEach(e=>{ if(e.isIntersecting && !document.body.classList.contains('gated')) seen.add(nameOf(e.target)); }),{threshold:0.3});
+    secs.forEach(s=>io.observe(s));
+  }
+  document.addEventListener('click',e=>{ const b=e.target.closest('.seg button'); if(b){ const card=b.closest('.card'); const t=card&&card.querySelector('h3'); acts.push((t?t.textContent.trim():'chart')+' → '+b.textContent.trim()); } });
+  document.addEventListener('change',e=>{ if(e.target.tagName==='SELECT'){ const o=e.target.options[e.target.selectedIndex]; acts.push('Revenue by source → '+(o?o.textContent.trim():e.target.value)); } });
+  const ua=navigator.userAgent||''; const dev=/Mobi|Android/i.test(ua)?'Mobile':/iPad|Tablet/i.test(ua)?'Tablet':'Desktop';
+  function send(final){
+    tick(); const em=email(); if(!em) return;
+    const row={type:'session', sid, email:em, started:started.toISOString(), seconds:Math.round(active), scroll:Math.round(maxScroll*100), sections:[...seen].join(', '), actions:acts.slice(-30).join(' | '), tz:(Intl.DateTimeFormat().resolvedOptions().timeZone||''), device:dev, final:!!final};
+    const body=JSON.stringify(row); if(body===lastSent) return; lastSent=body;
+    try{ fetch(c.sheetEndpoint,{method:'POST',mode:'no-cors',keepalive:true,headers:{'Content-Type':'text/plain'},body}).catch(()=>{}); }catch(e){}
+  }
+  setInterval(()=>send(false),30000);
+  document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='hidden') send(true); });
+  window.addEventListener('pagehide',()=>send(true));
+})();
+</script>
 </body>
 </html>
