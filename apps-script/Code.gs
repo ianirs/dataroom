@@ -8,8 +8,8 @@
 
 var EMAILS_TAB = 'EMAILS DATAROOM';
 var VISITS_TAB = 'VISITAS DATAROOM';
-var ALERT_TO = '';
-var CLARITY_PROJECT = 'zursmyalro';   // Microsoft Clarity project id, for the recordings link in VISITS_TAB   // put an address here to get an alert for each NEW visitor; '' = off
+var ALERT_TO = '';   // put an address here to get an alert for each NEW visitor; '' = off
+var CLARITY_PROJECT = 'zursmyalro';   // Microsoft Clarity project id, for the recordings link in VISITS_TAB
 
 function doPost(e) {
   var lock = LockService.getScriptLock();
