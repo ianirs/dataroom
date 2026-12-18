@@ -289,8 +289,8 @@ function drLog(email, returning){
   $('gate-form').addEventListener('submit',async e=>{
     e.preventDefault(); if(busy) return;
     const v=inp.value.trim().toLowerCase();
-    const m=/^([a-z0-9][a-z0-9._%+-]{0,63})@([a-z0-9-]+(?:\.[a-z0-9-]+)*\.[a-z]{2,24})$/.exec(v);
-    if(!m){ err.textContent='Enter a valid email address.'; return; }
+    const m=/^([a-z0-9][a-z0-9._%-]{0,63})@([a-z0-9-]+(?:\.[a-z0-9-]+)*\.[a-z]{2,24})$/.exec(v);
+    if(!m){ err.textContent=/\+/.test(v.split('@')[0]||'') ? 'Email aliases (with +) are not accepted. Please use your primary address.' : 'Enter a valid email address.'; return; }
     const local=m[1], dom=m[2];
     if(BAD_LOCAL.test(local) || BAD_DOMAINS.test(dom) || /\.\./.test(v)){ err.textContent='Please use your real work email.'; return; }
     busy=true; err.textContent=''; const t0=btn.textContent; btn.textContent='Checking…'; btn.disabled=true;
