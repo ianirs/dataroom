@@ -1,6 +1,7 @@
 -- Product metrics by month (feeds bq.json products = {mes: {product: {usd, ops, users}}})
 -- Products: card (Lulucard spend), xstocks (tokenized stocks buy+sell) + xstocks_aum (holdings), yield (Earn subscriptions),
---           usacct (US account deposits via Bridge), payouts (US account + PIX payouts), onchain (crypto transfers in/out). Retail ledger only (business platform has its own section).
+--           usacct (US account deposits via Bridge), payouts (US account + PIX payouts), onchain (crypto transfers in/out),
+--           cards_active (ACTIVE cards in cards.card, current month only). Retail ledger only (business platform has its own section).
 WITH mv AS (
   SELECT t.id, t.customer_id, t.transaction_type AS tt, FORMAT_DATE('%Y-%m', DATE(t.created_date)) AS mes, m.currency_code AS cur, ABS(m.amount_LCY) AS usd
   FROM `lulubitapp.ledger.ledger_transaction` t JOIN `lulubitapp.ledger.ledger_movement` m ON m.transaction_id = t.id
@@ -26,4 +27,5 @@ aum AS (
   WHERE REGEXP_CONTAINS(a.asset_code, r'^[A-Z]+x$') AND a.usd_amount >= 1
   GROUP BY 1
 )
-SELECT * FROM agg UNION ALL SELECT * FROM aum ORDER BY mes, product
+cards AS (SELECT FORMAT_DATE('%Y-%m', CURRENT_DATE()) AS mes, 'cards_active' AS product, 0 AS usd, 0 AS ops, COUNT(*) AS users FROM `lulubitapp.cards.card` WHERE status = 'ACTIVE')
+SELECT * FROM agg UNION ALL SELECT * FROM aum UNION ALL SELECT * FROM cards ORDER BY mes, product

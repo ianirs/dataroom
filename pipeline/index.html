@@ -369,8 +369,8 @@ const mauNow = T.mau[lastIdx];
 const dec = M.indexOf(M[lastIdx].slice(0,4)-1+'-12');
 const yoyIdx = lastIdx-12;
 const vol6 = pick(T.volume, idxs.slice(-6)); const rev6 = pick(T.revenue, idxs.slice(-6));
-const vol3 = pick(T.volume, idxs.slice(-3)); const m3label = `${full[+M[idxs.slice(-3)[0]].slice(5)-1]}–${full[+M[lastIdx].slice(5)-1]}`;
-$('lede').innerHTML = `Moving money in Central America is still broken. Lulubit is the compliant on/off ramp that connects stablecoins to local banks in Panama, Guatemala, Costa Rica and Honduras, so people and companies can collect, send, spend and invest digital dollars instantly. <b>${fmt(tpv,true)} processed</b>, <b>${fmt(usersNow)} users</b> and <b>${D.companies!=null ? fmtFull(D.companies)+' companies' : ''}</b>, currently moving <b>${fmt(sum(vol3)/3,true)} a month</b> (${m3label} average), with stablecoins at 88% of volume.`;
+const volRun = pick(T.volume, idxs.slice(-2)).concat(partialIdx!=null ? [T.volume[partialIdx]*projF] : []); const volMonthly = sum(volRun)/volRun.length;
+$('lede').innerHTML = `Moving money in Central America is still broken. Lulubit is the compliant on/off ramp that connects stablecoins to local banks in Panama, Guatemala, Costa Rica and Honduras, so people and companies can collect, send, spend and invest digital dollars instantly. <b>${fmt(tpv,true)} processed</b>, <b>${fmt(usersNow)} users</b> and <b>${D.companies!=null ? fmtFull(D.companies)+' companies' : ''}</b>, currently moving <b>${fmt(volMonthly,true)} a month</b>, with stablecoins at 88% of volume.`;
 const figs = [
   [fmt(tpv,true), 'Lifetime volume (TPV)', dec>=0 ? `+${pct((tpv - sum(T.volume.slice(0,dec+1)))/sum(T.volume.slice(0,dec+1)),0)} this year` : ''],
   [fmt(T.revenue[lastIdx]*12,true), 'Annualized revenue run rate', `${fmt(revLife,true)} lifetime revenue`],
@@ -510,17 +510,17 @@ if (D.products && Object.keys(D.products).length){
   const usPix = f => g('usacct',pm,f) + g('payouts',pm,f);
   const usPixUsers = Math.max(g('usacct',pm,'users'), g('payouts',pm,'users'));
   const xAum = g('xstocks_aum',pm,'usd'), xHold = g('xstocks_aum',pm,'users');
+  const cardsActive = (() => { const ms=Object.keys(P).sort(); for (let k=ms.length-1;k>=0;k--){ const v=(P[ms[k]]||{}).cards_active; if (v && v.users) return v.users; } return 0; })();
   const rowsP = [
-    ['Lulucard', 'Card to spend stablecoins and crypto anywhere', g('card',pm,'usd'), g('card',pm,'ops'), g('card',pm,'users'), g12('card','usd'), spark('card'), 'Card'],
-    ['US account & PIX', 'Receive USD by ACH/wire and pay out to the US and Brazil (PIX)', usPix('usd'), usPix('ops'), usPixUsers, g12('usacct','usd')+g12('payouts','usd'), null, 'US Account & PIX'],
-    ['xStocks', `Tokenized US stocks and ETFs${xAum ? ` · ${fmt(xAum,true)} held by ${fmtFull(xHold)} users` : ''}`, g('xstocks',pm,'usd'), g('xstocks',pm,'ops'), g('xstocks',pm,'users'), g12('xstocks','usd'), spark('xstocks'), 'Buy / Sell'],
-    ['Yield', 'Stablecoin savings that earn on-chain yield (amounts invested)', g('yield',pm,'usd'), g('yield',pm,'ops'), g('yield',pm,'users'), g12('yield','usd'), spark('yield'), 'Investment/Yield'],
-    ['On-chain transfers', 'Crypto deposits and withdrawals across networks', g('onchain',pm,'usd'), g('onchain',pm,'ops'), g('onchain',pm,'users'), g12('onchain','usd'), spark('onchain'), '—'],
-  ].filter(r=>r[2]>0 || r[5]>0);
+    ['Lulucard', 'Card to spend stablecoins and crypto anywhere', g12('card','usd'), g12('card','ops'), cardsActive ? `${fmtFull(cardsActive)} active cards` : '—', spark('card')],
+    ['US account & PIX', 'Receive USD by ACH/wire and pay out to the US and Brazil (PIX)', g12('usacct','usd')+g12('payouts','usd'), g12('usacct','ops')+g12('payouts','ops'), '—', spark('usacct')],
+    ['xStocks', `Tokenized US stocks and ETFs${xAum ? ` · ${fmt(xAum,true)} held by ${fmtFull(xHold)} users` : ''}`, g12('xstocks','usd'), g12('xstocks','ops'), fmtFull(g('xstocks',pm,'users')), spark('xstocks')],
+    ['Yield', 'Stablecoin savings that earn on-chain yield (amounts invested)', g12('yield','usd'), g12('yield','ops'), fmtFull(g('yield',pm,'users')), spark('yield')],
+  ].filter(r=>r[2]>0);
   if (rowsP.length){
     $('products-sec').style.display = '';
-    $('prod-sub').textContent = `What customers use the rails for. Volume, operations and active users in ${label(lastIdx)}; the right-hand columns show the last 12 closed months. Revenue from each product is included in Revenue by source above.`;
-    $('prod').innerHTML = `<thead><tr><th>Product</th><th style="text-align:left">What it is</th><th>Volume, ${full[+pm.slice(5)-1]}</th><th>Operations</th><th>Active users</th><th>Volume, last 12 months</th><th>Trend</th></tr></thead><tbody>${rowsP.map(r=>`<tr><td class="k">${r[0]}</td><td style="color:var(--ink-2);font-size:13px;text-align:left;max-width:30ch;white-space:normal;padding-right:18px;line-height:1.35">${r[1]}</td><td>${fmt(r[2],true)}</td><td>${fmtFull(r[3])}</td><td>${fmtFull(r[4])}</td><td>${fmt(r[5],true)}</td><td>${r[6]||spark('usacct')}</td></tr>`).join('')}</tbody>`;
+    $('prod-sub').textContent = `What customers use the rails for: volume and operations over the last 12 closed months (${label(idxs.slice(-12)[0])} – ${label(lastIdx)}), users active in ${label(lastIdx)}. Revenue from each product is included in Revenue by source above.`;
+    $('prod').innerHTML = `<thead><tr><th>Product</th><th style="text-align:left">What it is</th><th>Volume, 12 months</th><th>Operations, 12 months</th><th>Active users, ${full[+pm.slice(5)-1]}</th><th>Monthly trend</th></tr></thead><tbody>${rowsP.map(r=>`<tr><td class="k">${r[0]}</td><td style="color:var(--ink-2);font-size:13px;text-align:left;max-width:30ch;white-space:normal;padding-right:18px;line-height:1.35">${r[1]}</td><td>${fmt(r[2],true)}</td><td>${fmtFull(r[3])}</td><td>${r[4]}</td><td>${r[5]}</td></tr>`).join('')}</tbody>`;
   }
 }
 
