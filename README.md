@@ -15,3 +15,4 @@ Static site served by GitHub Pages. `index.html` is self-contained (data, styles
 3. `python3 pipeline/extract.py dash.xlsx pipeline/data.json --companies N --bq pipeline/bq.json`
 4. `python3 pipeline/build.py pipeline/index.html pipeline/data.json index.html`
 5. Commit and push to `main`. GitHub Pages redeploys in about a minute.
+- `disposable.txt` — disposable-email domain blocklist used by the email gate (from github.com/disposable-email-domains/disposable-email-domains). Refreshed by the daily task.

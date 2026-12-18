@@ -275,6 +275,12 @@ function drLog(email, returning){
   const BAD_DOMAINS=/^(test|example|fake|email|mail|domain|sample|demo|foo|bar|asdf|qwerty|abc|xyz|none|nomail|noemail|mailinator|guerrillamail|10minutemail|tempmail|temp-mail|yopmail|trashmail|sharklasers|dispostable|getnada|maildrop|throwawaymail|fakeinbox|mohmal|tempr|minutemail)\./;
   const BAD_LOCAL=/^(test|testing|fake|asdf|asdfasdf|qwerty|abc|abcd|aaa|xxx|foo|bar|none|noemail|nomail|email|mail|admin|example|sample|demo|user|123|1234|12345|a|aa|ab|xy|xyz)\d*$/;
   let busy=false;
+  let dispSet=null;
+  async function disposable(dom){
+    // disposable-email-domains blocklist (disposable.txt in this site, refreshed by the daily task); matches the domain and any parent domain
+    try{ if(!dispSet){ const r=await fetch('disposable.txt',{signal:AbortSignal.timeout(5000)}); const t=await r.text(); dispSet=new Set(t.split(/\r?\n/).map(x=>x.trim().toLowerCase()).filter(Boolean)); } }catch(e){ return false; }
+    const parts=dom.split('.'); for(let i=0;i<parts.length-1;i++){ if(dispSet.has(parts.slice(i).join('.'))) return true; } return false;
+  }
   async function domainOk(dom){
     // Does the domain receive mail? Ask Cloudflare's DNS-over-HTTPS for MX (then A/AAAA as fallback). If the lookup itself fails, let it pass.
     const q=async t=>{ const r=await fetch('https://cloudflare-dns.com/dns-query?name='+encodeURIComponent(dom)+'&type='+t,{headers:{'accept':'application/dns-json'},signal:AbortSignal.timeout(4000)}); const j=await r.json(); return j.Status===0 && Array.isArray(j.Answer) && j.Answer.length>0; };
@@ -288,6 +294,7 @@ function drLog(email, returning){
     const local=m[1], dom=m[2];
     if(BAD_LOCAL.test(local) || BAD_DOMAINS.test(dom) || /\.\./.test(v)){ err.textContent='Please use your real work email.'; return; }
     busy=true; err.textContent=''; const t0=btn.textContent; btn.textContent='Checking…'; btn.disabled=true;
+    if(await disposable(dom)){ btn.textContent=t0; btn.disabled=false; busy=false; err.textContent='Disposable email addresses are not accepted. Please use your real work email.'; return; }
     const ok=await domainOk(dom);
     btn.textContent=t0; btn.disabled=false; busy=false;
     if(!ok){ err.textContent='That email domain does not receive mail. Please use your real work email.'; return; }
